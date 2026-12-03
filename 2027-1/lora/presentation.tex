@@ -34,6 +34,9 @@
 
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,backgrounds,calc,shapes.geometric,decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
 
 % Colores semánticos del deck
 \definecolor{loraaccent}{HTML}{58B368} % verde LoRA (nuevos parámetros)
@@ -555,9 +558,149 @@
   \end{table}
 \end{frame}
 
-\begin{frame}[plain]
-  \centering
-  \includegraphics[width=0.95\linewidth,height=0.9\textheight,keepaspectratio]{exp4.png}
+% Reemplazo vectorial de exp4.png (Figura 2 del paper). La slide de arriba con
+% la imagen se conserva solo para validar; borrarla cuando confirmes.
+\begin{frame}[fragile]{Escalabilidad en GPT-3 175B}
+  \begin{center}
+    \begin{adjustbox}{max width=\textwidth, max totalheight=0.8\textheight}
+    \begin{tikzpicture}
+      % Paleta de colores con alto contraste (Okabe-Ito inspirada)
+      \definecolor{cFT}{HTML}{1F77B4}     % Azul (Fine-Tune)
+      \definecolor{cPE}{HTML}{E69F00}     % Amarillo/Naranja (PrefixEmbed)
+      \definecolor{cPL}{HTML}{009E73}     % Verde azulado (PrefixLayer)
+      \definecolor{cAd}{HTML}{D55E00}     % Naranja oscuro (Adapter H)
+      \definecolor{cLoRA}{HTML}{CC79A7}   % Magenta/Púrpura (LoRA)
+
+      \begin{groupplot}[
+        group style={
+          group size=2 by 1,
+          horizontal sep=1.4cm,
+        },
+        width=7.8cm,
+        height=5.6cm,
+        xlabel={$\log_{10}$ \# Trainable Parameters},
+        xmin=5.3, xmax=11.8,
+        xtick={6,7,8,9,10,11},
+        grid=major,
+        grid style={dashed, gray!25},
+        axis lines*=left,
+        tick align=outside,
+        label style={font=\sffamily\small},
+        tick label style={font=\sffamily\footnotesize},
+        title style={font=\sffamily\bfseries\normalsize},
+        legend columns=5,
+        legend style={
+          draw=gray!40,
+          rounded corners=2pt,
+          font=\sffamily\footnotesize,
+          /tikz/every even column/.append style={column sep=0.35cm}
+        }
+      ]
+
+      % ================= PANEL 1: WikiSQL =================
+      \nextgroupplot[
+        title={WikiSQL},
+        legend to name=sharedlegend,
+        ylabel={Validation Accuracy},
+        ymin=0.53, ymax=0.77,
+        ytick={0.55, 0.60, 0.65, 0.70, 0.75},
+        yticklabels={0.55, 0.60, 0.65, 0.70, 0.75},
+      ]
+        % Línea de referencia Fine-Tune (73.8%)
+        \addplot[cFT, dotted, thick, domain=5.4:11.24, forget plot] {0.738};
+        \addplot[only marks, mark=*, mark size=2.4pt, cFT] coordinates {(11.24, 0.738)};
+        \addlegendentry{Fine-Tune}
+
+        % PrefixEmbed (puntos + curva suavizada)
+        \addplot[cPE, dashed, thick, smooth, tension=0.6, forget plot] coordinates {
+          (5.91, 0.587) (6.20, 0.608) (6.50, 0.631) (6.80, 0.559)
+        };
+        \addplot[only marks, mark=+, mark size=3pt, line width=1.1pt, cPE] coordinates {
+          (5.91, 0.587) (6.20, 0.608) (6.50, 0.631) (6.80, 0.559)
+        };
+        \addlegendentry{PrefixEmbed}
+
+        % PrefixLayer
+        \addplot[cPL, dashed, thick, smooth, tension=0.6, forget plot] coordinates {
+          (6.40, 0.672) (6.70, 0.686) (7.00, 0.701) (7.30, 0.701) (7.65, 0.664) (7.90, 0.649)
+        };
+        \addplot[only marks, mark=star, mark size=3pt, line width=1pt, cPL] coordinates {
+          (6.40, 0.672) (6.70, 0.686) (7.00, 0.701) (7.30, 0.701) (7.65, 0.664) (7.90, 0.649)
+        };
+        \addlegendentry{PrefixLayer}
+
+        % Adapter(H)
+        \addplot[cAd, dashed, thick, smooth, tension=0.6, forget plot] coordinates {
+          (6.85, 0.719) (7.30, 0.731) (7.60, 0.732) (7.90, 0.732) (8.50, 0.727)
+        };
+        \addplot[only marks, mark=x, mark size=3pt, line width=1.1pt, cAd] coordinates {
+          (6.85, 0.719) (7.30, 0.731) (7.60, 0.732) (7.90, 0.732) (8.50, 0.727)
+        };
+        \addlegendentry{Adapter(H)}
+
+        % LoRA (Destacado con línea continua más gruesa)
+        \addplot[cLoRA, solid, line width=1.4pt, smooth, tension=0.6, forget plot] coordinates {
+          (6.67, 0.734) (6.97, 0.740) (7.28, 0.738) (7.58, 0.740) (8.48, 0.737) (8.78, 0.739)
+        };
+        \addplot[only marks, mark=triangle*, mark options={rotate=180}, mark size=3pt, cLoRA] coordinates {
+          (6.67, 0.734) (6.97, 0.740) (7.28, 0.738) (7.58, 0.740) (8.48, 0.737) (8.78, 0.739)
+        };
+        \addlegendentry{\textbf{LoRA}}
+
+
+      % ================= PANEL 2: MultiNLI-matched =================
+      \nextgroupplot[
+        title={MultiNLI-matched},
+        ymin=0.835, ymax=0.930,
+        ytick={0.84, 0.86, 0.88, 0.90, 0.92},
+        yticklabels={0.84, 0.86, 0.88, 0.90, 0.92},
+      ]
+        % Línea de referencia Fine-Tune (89.5%)
+        \addplot[cFT, dotted, thick, domain=5.4:11.24] {0.895};
+        \addplot[only marks, mark=*, mark size=2.4pt, cFT] coordinates {(11.24, 0.895)};
+
+        % PrefixEmbed
+        \addplot[cPE, dashed, thick, smooth, tension=0.6] coordinates {
+          (5.60, 0.849) (5.95, 0.881) (6.20, 0.880) (6.50, 0.886) (6.80, 0.858)
+        };
+        \addplot[only marks, mark=+, mark size=3pt, line width=1.1pt, cPE] coordinates {
+          (5.60, 0.849) (5.95, 0.881) (6.20, 0.880) (6.50, 0.886) (6.80, 0.858)
+        };
+
+        % PrefixLayer
+        \addplot[cPL, dashed, thick, smooth, tension=0.6] coordinates {
+          (6.70, 0.892) (7.30, 0.895) (7.65, 0.896) (7.90, 0.879)
+        };
+        \addplot[only marks, mark=star, mark size=3pt, line width=1pt, cPL] coordinates {
+          (6.70, 0.892) (7.30, 0.895) (7.65, 0.896) (7.90, 0.879)
+        };
+
+        % Adapter(H)
+        \addplot[cAd, dashed, thick, smooth, tension=0.6] coordinates {
+          (6.85, 0.898) (7.30, 0.910) (7.60, 0.915) (7.90, 0.915) (8.50, 0.915)
+        };
+        \addplot[only marks, mark=x, mark size=3pt, line width=1.1pt, cAd] coordinates {
+          (6.85, 0.898) (7.30, 0.910) (7.60, 0.915) (7.90, 0.915) (8.50, 0.915)
+        };
+
+        % LoRA
+        \addplot[cLoRA, solid, line width=1.4pt, smooth, tension=0.6] coordinates {
+          (6.67, 0.917) (6.97, 0.914) (7.28, 0.917) (7.58, 0.917) (8.48, 0.915)
+        };
+        \addplot[only marks, mark=triangle*, mark options={rotate=180}, mark size=3pt, cLoRA] coordinates {
+          (6.67, 0.917) (6.97, 0.914) (7.28, 0.917) (7.58, 0.917) (8.48, 0.915)
+        };
+
+      \end{groupplot}
+
+      % Colocar leyenda compartida arriba
+      \node[above=0.65cm of $(group c1r1.north)!0.5!(group c2r1.north)$] {\pgfplotslegendfromname{sharedlegend}};
+
+    \end{tikzpicture}%
+    \end{adjustbox}
+  \end{center}
+  \vspace*{-4pt}
+  {\scriptsize\centering\textbf{Figura 2:} [Reconstrucción]: Validation accuracy de GPT-3 175B frente al número de trainable parameters para distintos métodos de adaptation en WikiSQL y MNLI-matched. Ver Sección F.2 del paper para más detalles sobre los puntos graficados.\par}
 \end{frame}
 
 % ============================================================
