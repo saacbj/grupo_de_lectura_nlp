@@ -30,6 +30,7 @@
 % Imágenes
 \graphicspath{{figures/}{../attention/img/}}
 \usepackage{graphicx}
+\usepackage{adjustbox} % para acotar el diagrama tikz en ancho y alto
 
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,backgrounds,calc,shapes.geometric,decorations.pathreplacing}
@@ -279,16 +280,123 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{¿Dónde se aplica en el transformer?}
+% [fragile]: el tikzpicture define estilos con parámetros (#1, #2, ...), que
+% dentro de un frame beamer ordinario se confunden con los parámetros del frame.
+\begin{frame}[fragile]{¿Dónde se aplica en el transformer?}
   \begin{itemize}
     \item Cuatro matrices de atención: $W_q, W_k, W_v, W_o$ (más el MLP).
     \item En los experimentos: solo los pesos de \textbf{atención}.
   \end{itemize}
-  \medskip
+  \vspace{0.2cm}
   \begin{center}
-    \includegraphics[width=0.9\linewidth,height=0.8\textheight,keepaspectratio]{attention.png}
+    % adjustbox en lugar de \resizebox: acota el diagrama en ANCHO y ALTO a la
+    % vez; con \resizebox{...}{!} la slide desbordaba por arriba.
+    \begin{adjustbox}{max width=\textwidth, max totalheight=0.64\textheight}
+    \begin{tikzpicture}[
+      font=\sffamily,
+      % Macro para dibujar cuadrículas de matrices
+      % #1: filas, #2: cols, #3: color relleno, #4: color borde, #5: grosor borde
+      matrixgrid/.style args={#1x#2 fill #3 border #4 lw #5}{
+        path picture={
+          \fill[#3] (path picture bounding box.south west) rectangle (path picture bounding box.north east);
+          \draw[step=0.28cm, #4, line width=0.4pt] (path picture bounding box.south west) grid (path picture bounding box.north east);
+          \draw[#4, line width=#5] (path picture bounding box.south west) rectangle (path picture bounding box.north east);
+        }
+      },
+      lora badge/.style={
+        fill=red!85!black, text=white, font=\sffamily\bfseries\tiny,
+        rounded corners=2pt, inner sep=1.5pt, anchor=west
+      },
+      arr/.style={-{Stealth[scale=0.8]}, thick, gray!70}
+    ]
+
+    % Colores inspirados en la imagen original
+    \definecolor{xgreen}{HTML}{78B856}
+    \definecolor{qpurple}{HTML}{9D5CE5}
+    \definecolor{korange}{HTML}{E68A2E}
+    \definecolor{vblue}{HTML}{4A90E2}
+    \definecolor{wgray}{HTML}{DCDCDC}
+
+    % --- 1. ENTRADA X ---
+    \node[matrixgrid=2x4 fill xgreen!50 border xgreen lw 0.8pt, minimum width=1.12cm, minimum height=0.56cm] (X) at (0, 3.8) {};
+    \node[above=2pt of X, text=xgreen, font=\sffamily\bfseries] {X};
+    \node[left=4pt of X, align=right, text=xgreen!90!black, font=\sffamily\scriptsize] {Thinking\\Machines};
+
+    % --- SEPARADOR DE HEADS ---
+    \draw[thick, gray!80] (0, 3.1) -- (0, -1.6);
+    \node[font=\sffamily\scriptsize\bfseries, text=gray!80!black] at (-3.2, 3.1) {ATTENTION HEAD \#0};
+    \node[font=\sffamily\scriptsize\bfseries, text=gray!80!black] at (3.2, 3.1) {ATTENTION HEAD \#1};
+
+    % ================= HEAD #0 (Con énfasis en W^Q, W^K, W^V) =================
+    % Fila Q0
+    \node[matrixgrid=2x3 fill qpurple!25 border qpurple!60 lw 0.6pt, minimum width=0.84cm, minimum height=0.56cm] (Q0) at (-4.6, 2.0) {};
+    \node[above=1pt of Q0, text=qpurple!80, font=\sffamily\bfseries\small] {$\text{Q}_0$};
+
+    \node[matrixgrid=4x3 fill wgray border qpurple lw 1.3pt, minimum width=0.84cm, minimum height=1.12cm] (WQ0) at (-2.3, 2.0) {};
+    \node[right=3pt of WQ0, text=qpurple, font=\sffamily\bfseries\small] (lblWQ0) {$\text{W}_0^{\text{Q}}$};
+    \node[lora badge, right=1pt of lblWQ0] {+LoRA};
+
+    % Fila K0
+    \node[matrixgrid=2x3 fill korange!25 border korange!60 lw 0.6pt, minimum width=0.84cm, minimum height=0.56cm] (K0) at (-4.6, 0.4) {};
+    \node[above=1pt of K0, text=korange!80, font=\sffamily\bfseries\small] {$\text{K}_0$};
+
+    \node[matrixgrid=4x3 fill wgray border korange lw 1.3pt, minimum width=0.84cm, minimum height=1.12cm] (WK0) at (-2.3, 0.4) {};
+    \node[right=3pt of WK0, text=korange, font=\sffamily\bfseries\small] (lblWK0) {$\text{W}_0^{\text{K}}$};
+    \node[lora badge, right=1pt of lblWK0] {+LoRA};
+
+    % Fila V0
+    \node[matrixgrid=2x3 fill vblue!25 border vblue!60 lw 0.6pt, minimum width=0.84cm, minimum height=0.56cm] (V0) at (-4.6, -1.2) {};
+    \node[above=1pt of V0, text=vblue!80, font=\sffamily\bfseries\small] {$\text{V}_0$};
+
+    \node[matrixgrid=4x3 fill wgray border vblue lw 1.3pt, minimum width=0.84cm, minimum height=1.12cm] (WV0) at (-2.3, -1.2) {};
+    \node[right=3pt of WV0, text=vblue, font=\sffamily\bfseries\small] (lblWV0) {$\text{W}_0^{\text{V}}$};
+    \node[lora badge, right=1pt of lblWV0] {+LoRA};
+
+    % ================= HEAD #1 (Con énfasis en W^Q, W^K, W^V) =================
+    % Fila Q1
+    \node[matrixgrid=2x3 fill qpurple!15 border qpurple!50 lw 0.6pt, minimum width=0.84cm, minimum height=0.56cm] (Q1) at (1.5, 2.0) {};
+    \node[above=1pt of Q1, text=qpurple!70, font=\sffamily\bfseries\small] {$\text{Q}_1$};
+
+    \node[matrixgrid=4x3 fill wgray!60 border qpurple lw 1.3pt, minimum width=0.84cm, minimum height=1.12cm] (WQ1) at (3.8, 2.0) {};
+    \node[right=3pt of WQ1, text=qpurple, font=\sffamily\bfseries\small] (lblWQ1) {$\text{W}_1^{\text{Q}}$};
+    \node[lora badge, right=1pt of lblWQ1] {+LoRA};
+
+    % Fila K1
+    \node[matrixgrid=2x3 fill korange!15 border korange!50 lw 0.6pt, minimum width=0.84cm, minimum height=0.56cm] (K1) at (1.5, 0.4) {};
+    \node[above=1pt of K1, text=korange!70, font=\sffamily\bfseries\small] {$\text{K}_1$};
+
+    \node[matrixgrid=4x3 fill wgray!60 border korange lw 1.3pt, minimum width=0.84cm, minimum height=1.12cm] (WK1) at (3.8, 0.4) {};
+    \node[right=3pt of WK1, text=korange, font=\sffamily\bfseries\small] (lblWK1) {$\text{W}_1^{\text{K}}$};
+    \node[lora badge, right=1pt of lblWK1] {+LoRA};
+
+    % Fila V1
+    \node[matrixgrid=2x3 fill vblue!15 border vblue!50 lw 0.6pt, minimum width=0.84cm, minimum height=0.56cm] (V1) at (1.5, -1.2) {};
+    \node[above=1pt of V1, text=vblue!70, font=\sffamily\bfseries\small] {$\text{V}_1$};
+
+    \node[matrixgrid=4x3 fill wgray!60 border vblue lw 1.3pt, minimum width=0.84cm, minimum height=1.12cm] (WV1) at (3.8, -1.2) {};
+    \node[right=3pt of WV1, text=vblue, font=\sffamily\bfseries\small] (lblWV1) {$\text{W}_1^{\text{V}}$};
+    \node[lora badge, right=1pt of lblWV1] {+LoRA};
+
+    % ================= PROYECCIÓN DE SALIDA (Wo) Y MLP =================
+    % Llave/flujo hacia Wo
+    \draw[thick, gray!50, decorate, decoration={brace, amplitude=5pt, mirror}] (-4.8, -1.95) -- (4.8, -1.95);
+
+    % Matriz Wo (Activa con LoRA)
+    \node[matrixgrid=2x4 fill wgray border teal!80!black lw 1.3pt, minimum width=1.12cm, minimum height=0.56cm] (WO) at (-1.8, -2.75) {};
+    \node[left=4pt of WO, text=teal!80!black, font=\sffamily\bfseries\small] {$\text{W}^{\text{O}}$};
+    \node[lora badge, right=3pt of WO] (badgeWO) {+LoRA};
+
+    % Flecha hacia MLP
+    \draw[arr] (badgeWO.east) -- (1.2, -2.75);
+
+    % Bloque MLP (Congelado / Sin LoRA en experimentos)
+    \node[draw=gray!60, dashed, fill=gray!10, rounded corners=3pt, minimum width=2.4cm, minimum height=0.65cm, text=gray!70, font=\sffamily\scriptsize\bfseries] (MLP) at (2.5, -2.75) {MLP (Congelado)};
+
+    \end{tikzpicture}%
+    \end{adjustbox}
   \end{center}
 \end{frame}
+
 
 \begin{frame}{Ahorro de recursos (GPT-3 175B)}
   \begin{table}
