@@ -58,16 +58,26 @@
 % ============================================================
 
 \begin{frame}{El paradigma dominante}
-  \begin{itemize}
-    \item Preentrenar un modelo grande
-    \item Hacer \emph{fine-tuning} para cada dominio
-    \item Un peso por modelo por tarea $\Rightarrow$ miles de copias.
-  \end{itemize}
-  \medskip
-  \begin{alertblock}{El problema}
-    El modelo crece $\Rightarrow$ \emph{full fine-tuning} se vuelve inviable.
-  \end{alertblock}
-  %% MEME: "one does not simply" cargar 175B por tarea, o GPU en llamas "This is fine"
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}
+        \item Preentrenar un modelo grande
+        \item Hacer \emph{fine-tuning} para adaptar modelos a tareas específicas
+        \item Un modelo grande por cada dominio.
+      \end{itemize}
+      \medskip
+      \begin{alertblock}{El problema}
+        Entre más grande el modelo $\Rightarrow$ \emph{full fine-tuning} se vuelve inviable.
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \begin{figure}
+        \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{its-fine-meme.jpg}
+        \caption{{\scriptsize ``This is fine'' — \emph{full fine-tuning}}}
+      \end{figure}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \begin{frame}{Por qué escala mal}
@@ -84,8 +94,8 @@
 
 \begin{frame}{¿Cómo lidamos con esto?}
   \begin{itemize}
-    \item Meta: entrenar y cargar \textbf{solo unos pocos} parámetros por tarea.
-    \item Los intentos previos fallaban en algo:
+    \item Hay técnicas (\textit{PEFT}) para entrenar y cargar \textbf{solo unos pocos} parámetros por tarea.
+    \item Las técnicas previas tendian a no superar \textit{baselines} u otros problemas:
       \begin{itemize}
         \item \textbf{adapters}: latencia en inferencia (más capas en serie).
         \item \textbf{prefix-tuning}: difícil de optimizar, acorta la secuencia útil.
@@ -99,17 +109,28 @@
 % ============================================================
 
 \begin{frame}{La apuesta}
-  \begin{block}{Congelar}
-    Congelar $\Wzero$ e inyectar matrices entrenables de bajo rango:
-    \[
-      \Wzero + \dW = \Wzero + BA
-    \]
-  \end{block}
-  \begin{itemize}
-    \item $\dW$ ``descompuesta'' en $B\in\mathbb{R}^{d\times r}$, $A\in\mathbb{R}^{r\times k}$.
-    \item $r \ll \min(d,k)$ $\Rightarrow$ pocos parámetros entrenables.
-    \item Hasta $10{,}000\times$ menos parámetros que \emph{full fine-tuning}.
-  \end{itemize}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \begin{block}{Congelar}
+        Congelar $\Wzero\in\mathbb{R}^{d\times k}$ e inyectar matrices entrenables de bajo rango:
+        \[
+          \Wzero + \dW = \Wzero + BA, \qquad \dW\in\mathbb{R}^{d\times k}
+        \]
+      \end{block}
+      \begin{itemize}
+        \item $\dW$ ``descompuesta'' en $B\in\mathbb{R}^{d\times r}$, $A\in\mathbb{R}^{r\times k}$.
+        \item $r \ll \min(d,k)$ $\Rightarrow$ pocos parámetros entrenables.
+        \item Hasta $10{,}000\times$ menos parámetros que \emph{full fine-tuning}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \centering
+      \begin{figure}
+        \includegraphics[width=\linewidth,height=0.55\textheight,keepaspectratio]{freeze.jpg}
+        \caption{{\scriptsize ``Freeze!'' — $\Wzero$ no se toca}}
+      \end{figure}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \begin{frame}{Inspiración: dimensión intrínseca baja}
