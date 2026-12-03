@@ -1,0 +1,37 @@
+# --- Generados por LaTeX / Beamer / latexmk ---
+
+# Auxiliar de compilación
+*.aux
+*.bbl
+*.bbl-SAVE-OUTPUT
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.nav
+*.out
+*.run.xml
+*.snm
+*.synctex.gz
+*.tdo
+*.toc
+*.vrb
+*.xdv
+
+# Glosarios / índices
+*.acn
+*.acr
+*.alg
+*.glg
+*.glo
+*.gls
+*.ist
+
+# Consolas de presentación
+*.pdfpc
+*.pdfsr
+
+# El PDF deliberadamente NO se ignora: se versiona el resultado.

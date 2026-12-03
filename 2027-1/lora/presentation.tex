@@ -1,0 +1,304 @@
+% Grupo de lectura NLP — LoRA: Low-Rank Adaptation of Large Language Models
+% Notas adaptadas a presentación beamer (tema metropolis)
+% Compilar: make (usa latexmk -pdf -xelatex). XeLaTeX es el único motor funcional aquí.
+
+\documentclass[10pt]{beamer}
+
+\usetheme{metropolis}
+\usepackage[spanish]{babel}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{textcomp}
+
+% Emojis: XeLaTeX no puede cargar Noto Color Emoji (fuente bitmap CBDT), así que
+% mapeamos el carácter al glifo rasterizado en figures/emoji_money_mouth.png
+% (regenerable con Pillow desde /usr/share/fonts/noto/NotoColorEmoji.ttf).
+\usepackage{newunicodechar}
+\newunicodechar{🤑}{\raisebox{-.15em}{\includegraphics[height=1.1em]{emoji_money_mouth.png}}}
+
+\metroset{
+  titleformat=smallcaps,
+  progressbar=frametitle,
+  sectionpage=progressbar,
+}
+
+% Imágenes
+\graphicspath{{figures/}}
+\usepackage{graphicx}
+
+%% TIKZ: descomenta cuando tengas los diagramas vectoriales
+% \usepackage{tikz}
+% \usetikzlibrary{arrows.meta,positioning,backgrounds,calc}
+
+% Macros de notación
+\newcommand{\Wzero}{W_0}
+\newcommand{\dW}{\Delta W}
+
+\title[LoRA]{LoRA\\ \large Low-Rank Adaptation of Large Language Models}
+\subtitle{Grupo de lectura NLP 2027-1}
+\author{Diego Barriga}
+\institute{Lectura de Hu \textit{et al.}, 2021}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+% ============================================================
+\section{Motivación}
+% ============================================================
+
+\begin{frame}{El paradigma dominante}
+  \begin{itemize}
+    \item Preentrenar un modelo grande
+    \item Hacer \emph{fine-tuning} para cada dominio
+    \item Un peso por modelo por tarea $\Rightarrow$ miles de copias.
+  \end{itemize}
+  \medskip
+  \begin{alertblock}{El problema}
+    El modelo crece $\Rightarrow$ \emph{full fine-tuning} se vuelve inviable.
+  \end{alertblock}
+  %% MEME: "one does not simply" cargar 175B por tarea, o GPU en llamas "This is fine"
+\end{frame}
+
+\begin{frame}{Por qué escala mal}
+  \begin{itemize}
+    \item Ajustar GPT-3 (175B) $\Rightarrow$ \textbf{todos} los pesos.
+    \item Hay que \emph{cargar} un modelo especializado por tarea.
+    \item Tendencia: los modelos siguen creciendo.
+  \end{itemize}
+  \vfill
+  %% TIKZ: curva de parámetros 2018$\to$2020 (BERT $\to$ GPT-2 $\to$ GPT-3)
+  \begin{center}
+    \footnotesize\itshape [\,Espacio para gráfica de crecimiento de parámetros\,]
+  \end{center}
+\end{frame}
+
+\begin{frame}{¿Cómo lidamos con esto?}
+  \begin{itemize}
+    \item Meta: entrenar y cargar \textbf{solo unos pocos} parámetros por tarea.
+    \item Los intentos previos fallaban en algo:
+      \begin{itemize}
+        \item \textbf{adapters}: latencia en inferencia (más capas en serie).
+        \item \textbf{prefix-tuning}: difícil de optimizar, acorta la secuencia útil.
+      \end{itemize}
+    \item Dilema: \emph{calidad} \textbf{u} \emph{eficiencia}.
+  \end{itemize}
+\end{frame}
+
+% ============================================================
+\section{La idea de LoRA}
+% ============================================================
+
+\begin{frame}{La apuesta}
+  \begin{block}{Congelar y parchear}
+    Congelar $\Wzero$ e inyectar matrices entrenables de bajo rango:
+    \[
+      \Wzero + \dW = \Wzero + BA
+    \]
+  \end{block}
+  \begin{itemize}
+    \item $\dW$ ``descompuesta'' en $B\in\mathbb{R}^{d\times r}$, $A\in\mathbb{R}^{r\times k}$.
+    \item $r \ll \min(d,k)$ $\Rightarrow$ pocos parámetros entrenables.
+    \item Hasta $10{,}000\times$ menos parámetros que \emph{full fine-tuning}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Inspiración: dimensión intrínseca baja}
+  \begin{itemize}
+    \item Los LLM están masivamente \emph{over-parametrizados}.
+    \item Adaptar a una tarea no requiere todos los grados de libertad.
+    \item La solución óptima vive en un \textbf{subespacio} pequeño.
+  \end{itemize}
+  \medskip
+  %% TIKZ: esfera de grados de libertad $\to$ plano 2-D dentro
+  \begin{center}
+    \footnotesize\itshape [\,Espacio: subespacio dentro de la esfera de parámetros\,]
+  \end{center}
+\end{frame}
+
+\begin{frame}{En hombros de gigantes}
+  \begin{description}
+    \item[Li et al. (2018)] Restringir el entrenamiento a un subespacio aleatorio
+      $\Rightarrow$ casi el rendimiento del entrenamiento completo.
+    \item[Aghajanyan et al. (2020)] Mejor preentrenamiento $\Rightarrow$ menor
+      \emph{intrinsic dimension}.
+  \end{description}
+  %% TIKZ: gráfica de Aghajanyan — intrinsic dim vs. calidad del preentrenamiento
+\end{frame}
+
+\begin{frame}{De intrínseca $d$ a rango $r$}
+  \begin{itemize}
+    \item Restringir el espacio \emph{global} es caro.
+    \item LoRA lo acota a \textbf{cada matriz} de atención.
+    \item Hipótesis: la baja dimensión vale también \emph{localmente}.
+  \end{itemize}
+  \medskip
+  \begin{block}{Lectura intuitiva}
+    Aunque $\dW$ tenga millones de entradas, casi todas son redundantes:
+    basta modificar unas cuantas direcciones ($r$ pequeño).
+  \end{block}
+\end{frame}
+
+\begin{frame}{La descomposición $\dW = BA$}
+  \begin{figure}
+    \centering
+    \includegraphics[width=0.72\linewidth]{lora_diagram.png}
+    \caption{Actualización de bajo rango: $B$ y $A$ entrenables, $\Wzero$ congelada.}
+  \end{figure}
+\end{frame}
+
+% ============================================================
+\section{Cómo funciona}
+% ============================================================
+
+\begin{frame}{Ventajas}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}
+        \item Módulos LoRA intercambiables por tarea.
+        \item Entrena en hardware modesto (~3$\times$ menos recursos).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}
+        \item \textbf{Cero latencia} extra en inferencia.
+        \item Compatible con \emph{prefix-tuning}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  %% TIKZ: reemplazar por iconos 2x2
+\end{frame}
+
+\begin{frame}{Sin latencia adicional}
+  Solo en \emph{deploy} fusionamos los pesos:
+  \[
+    W = \Wzero + BA
+  \]
+  \begin{itemize}
+    \item[\textbf{(a)}] Entrenamiento: $\Wzero$ y $BA$ por separado. \only<2>{\alert{sin costo extra}}
+    \item[\textbf{(b)}] Producción: una sola $W$ fusionada. \only<2>{\alert{igual costo de inferencia}}
+    \item Cambiar de tarea: recuperar $\Wzero$ (una resta) y sumar otras $B'A'$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{¿Dónde se aplica en el transformer?}
+  \begin{itemize}
+    \item Cuatro matrices de atención: $W_q, W_k, W_v, W_o$ (más el MLP).
+    \item En los experimentos: solo los pesos de \textbf{atención}.
+  \end{itemize}
+  \medskip
+  %% TIKZ: bloque de atención con Wq,Wk,Wv,Wo; resaltar en color los que reciben LoRA
+  \begin{center}
+    \footnotesize\itshape [\,Espacio: diagrama del bloque de atención\,]
+  \end{center}
+\end{frame}
+
+\begin{frame}{Ahorro de recursos (GPT-3 175B)}
+  \begin{table}
+    \centering
+    \begin{tabular}{lcc}
+      \toprule
+      & \emph{Full fine-tuning} & LoRA \\
+      \midrule
+      VRAM       & 1.2\,TB & 350\,GB \\
+      Checkpoint & 350\,GB & 35\,MB \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \begin{itemize}
+    \item Menos hardware $\Rightarrow$ entrenamiento más rápido.
+  \end{itemize}
+\end{frame}
+
+% ============================================================
+\section{Resultados}
+% ============================================================
+
+% Figuras de experimentos a sangre: sin título ni caption, ocupan la slide completa.
+% (Si quieres el pie de vuelta, cambia [plain] por {Experimentos} y usa figure+caption.)
+\begin{frame}[plain]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.9\textheight,keepaspectratio]{exp1.png}
+\end{frame}
+
+\begin{frame}[plain]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.9\textheight,keepaspectratio]{exp2.png}
+\end{frame}
+
+\begin{frame}[plain]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.9\textheight,keepaspectratio]{exp3.png}
+\end{frame}
+
+\begin{frame}[plain]
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.9\textheight,keepaspectratio]{exp4.png}
+\end{frame}
+
+% ============================================================
+\section{Reflexiones}
+% ============================================================
+
+\begin{frame}{\emph{Low-rank} updates: preguntas abiertas}
+  \begin{enumerate}
+    \item ¿Qué subconjunto de matrices adaptar?
+    \item ¿$\dW$ realmente es tan redundante?
+    \item ¿Cómo se relacionan $\dW$ y $\Wzero$? ¿Normas correlacionadas?
+  \end{enumerate}
+  \medskip
+  %% TIKZ/fig: ||W0||_F vs ||dW||_F por capa — responde la pregunta 3
+  \begin{center}
+    \footnotesize\itshape Nunca lo sabremos, no entendí esta parte :p
+  \end{center}
+  %% MEME: expanding brain / "this is fine" justo aquí
+\end{frame}
+
+\begin{frame}{Conclusiones}
+  \begin{itemize}
+    \item Método de adaptación \textbf{eficiente}: mucho menos hardware.
+    \item Sin penalizar rendimiento, latencia ni longitud de secuencia.
+    \item Cambio de tarea ``en caliente''.
+  \end{itemize}
+  \vfill
+  \begin{center}
+    \large Esto es muy chido para el corpo 🤑
+  \end{center}
+  %% MEME: corporate / money meme
+\end{frame}
+
+\begin{frame}{Future work}
+  \begin{itemize}
+    \item Combinar con otros métodos de adaptación.
+    \item Mejor interpretable (para quien sepa álgebra lineal).
+    \item Elegir sistemáticamente a qué matrices aplicar LoRA.
+  \end{itemize}
+  \vfill
+  \begin{center}
+    \large Más muévele hasta que jale™
+  \end{center}
+  %% MEME: expanding brain / "more dots on the screen"
+\end{frame}
+
+\begin{frame}[allowframebreaks]{Referencias}
+  \begin{thebibliography}{9}
+    \bibitem{hu2021}
+    E.\ J.\ Hu, Y.\ Shen, P.\ Wallis, Z.\ Allen-Zhu, Y.\ Li, S.\ Wang, L.\ Wang, and W.\ Chen.
+    \newblock LoRA: Low-rank adaptation of large language models.
+    \newblock \emph{ICLR}, 2022. arXiv:2106.09685.
+
+    \bibitem{aghajanyan2021}
+    A.\ Aghajanyan, L.\ Zettlemoyer, and S.\ Gupta.
+    \newblock Intrinsic dimensionality explains the effectiveness of language model fine-tuning.
+    \newblock \emph{ACL}, 2021.
+
+    \bibitem{li2018}
+    C.\ Li, H.\ Fettery, and J.\ J.\ Lim.
+    \newblock Using sparse structure and global parametrization for deep neural network learning.
+    \newblock \emph{NeurIPS}, 2018.
+  \end{thebibliography}
+\end{frame}
+
+\end{document}
