@@ -466,6 +466,19 @@
 \section{Resultados}
 % ============================================================
 
+% Pares de entrenamiento ilustrativos, uno por benchmark, antes de su tabla.
+% (El paper no publica ejemplos en la v2; estos son representativos de cada dataset.)
+\begin{frame}{Un par de entrenamiento: GLUE (SST-2)}
+  Clasificación de sentimiento de reseñas de cine. El modelo predice la etiqueta.
+  \begin{block}{Entrada $x$ (reseña)}
+    \small\ttfamily a warm , intelligent , totally satisfying romantic comedy .
+  \end{block}
+  \begin{block}{Objetivo $y$}
+    \texttt{positive} \quad (1)
+  \end{block}
+  {\scriptsize En GLUE hay ocho tareas así: MNLI, SST-2, MRPC, CoLA, QNLI, QQP, RTE, STS-B. La \emph{Tabla 2} promedia sus métricas.}
+\end{frame}
+
 % Tabla 2 original de exp1.png, en LaTeX nativo.
 % Nota: table* no aplica en beamer (no hay dos columnas); se usa table y se
 % escala con \resizebox para que quepa en la slide.
@@ -501,6 +514,18 @@
   \end{table}
 \end{frame}
 
+% Par ilustrativo de E2E NLG (data-to-text), antes de la Tabla 3.
+\begin{frame}{Un par de entrenamiento: E2E NLG Challenge}
+  \emph{Data-to-text} en el dominio de restaurantes: generar lenguaje natural a partir de pares slot-valor.
+  \begin{block}{Entrada $x$ (MR data)}
+    \small\ttfamily name = Blue Spice , eatType = coffee shop , food = Japanese , customer rating = low , area = city centre
+  \end{block}
+  \begin{block}{Objetivo $y$ (texto de referencia)}
+    \small Blue Spice is a coffee shop in the city centre that serves Japanese food, though it has a low customer rating.
+  \end{block}
+  {\scriptsize GPT-2 se entrena aquí con el objetivo de lenguaje condicional $\log P(y \mid x)$; la \emph{Tabla 3} reporta BLEU, MET, ROUGE-L, etc.}
+\end{frame}
+
 % Tabla 3 original de exp2.png, en LaTeX nativo.
 \begin{frame}{Resultados en E2E NLG Challenge}
   \begin{table}
@@ -529,6 +554,31 @@
     }
     \caption{\footnotesize Tabla 3: GPT-2 medium (M) y large (L) con diferentes métodos de adaptation en el E2E NLG Challenge. * indica números publicados en trabajos previos.}
   \end{table}
+\end{frame}
+
+% Pares ilustrativos de las dos tareas de GPT-3 (WikiSQL y MNLI-m), antes de la Tabla 4.
+\begin{frame}{Un par de entrenamiento: WikiSQL}
+  \emph{NL2SQL}: traducir una pregunta (con el esquema de la tabla) a una consulta SQL.
+  \begin{block}{Entrada $x$ = \{esquema, pregunta\}}
+    \small\ttfamily schema: Name , Conference , Wins\\[2pt]
+    \small pregunta: ``Which team in Conference East has the most wins?''
+  \end{block}
+  \begin{block}{Objetivo $y$ (SQL)}
+    \small\ttfamily SELECT Name FROM table WHERE Conference = 'East' ORDER BY Wins DESC LIMIT 1
+  \end{block}
+  {\scriptsize En la \emph{Tabla 4} se mide con \emph{logical form validation accuracy}: el SQL debe ser equivalente al oro.}
+\end{frame}
+
+\begin{frame}{Un par de entrenamiento: MNLI-matched}
+  Inferencia entre premisa e hipótesis (etiquetas: entailment / neutral / contradiction).
+  \begin{block}{Entrada $x$}
+    \small\textbf{P:} However , the new rules do n't go far enough to protect whale populations.\\[3pt]
+    \small\textbf{H:} The new rules are insufficient to protect whales.
+  \end{block}
+  \begin{block}{Objetivo $y$}
+    \texttt{entailment}
+  \end{block}
+  {\scriptsize Con GPT-3 se formula como generación: condicionado al par, el modelo genera la etiqueta; cuenta como \emph{MNLI-m} (validación matched).}
 \end{frame}
 
 % Tabla 4 original de exp3.png, en LaTeX nativo.
@@ -589,10 +639,15 @@
         tick label style={font=\sffamily\footnotesize},
         title style={font=\sffamily\bfseries\normalsize},
         legend columns=5,
+        % Leyenda anclada sobre ambos paneles (se dibuja en el eje 1). Se evita
+        % `legend to name` porque su \newlabel en el .aux rompe la lectura del
+        % .aux en la siguiente pasada de latexmk con beamer+hyperref.
         legend style={
           draw=gray!40,
           rounded corners=2pt,
           font=\sffamily\footnotesize,
+          at={([xshift=4.6cm,yshift=1.05cm] current axis.north)},
+          anchor=south,
           /tikz/every even column/.append style={column sep=0.35cm}
         }
       ]
@@ -600,7 +655,6 @@
       % ================= PANEL 1: WikiSQL =================
       \nextgroupplot[
         title={WikiSQL},
-        legend to name=sharedlegend,
         ylabel={Validation Accuracy},
         ymin=0.53, ymax=0.77,
         ytick={0.55, 0.60, 0.65, 0.70, 0.75},
@@ -692,9 +746,6 @@
         };
 
       \end{groupplot}
-
-      % Colocar leyenda compartida arriba
-      \node[above=0.65cm of $(group c1r1.north)!0.5!(group c2r1.north)$] {\pgfplotslegendfromname{sharedlegend}};
 
     \end{tikzpicture}%
     \end{adjustbox}

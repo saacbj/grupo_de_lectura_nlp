@@ -21,7 +21,8 @@ BEAMER_AUX := $(JOB).nav $(JOB).snm $(JOB).vrb
 all: pdf
 
 pdf:
-	$(LATEXMK) -pdf $(ENGINE) $(LATEXMK_FLAGS) $(TEX)
+	$(LATEXMK) -pdf $(ENGINE) $(LATEXMK_FLAGS) $(TEX) \
+	  || { rm -f $(JOB).aux $(BEAMER_AUX); $(LATEXMK) -pdf $(ENGINE) $(LATEXMK_FLAGS) $(TEX); }
 
 # Recompila automáticamente al guardar (ctrl-c para salir)
 watch:
