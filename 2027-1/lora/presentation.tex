@@ -90,7 +90,7 @@
 \end{frame}
 
 % ============================================================
-\section{La idea de LoRA}
+\section{LoRA I}
 % ============================================================
 
 \begin{frame}{La apuesta}
@@ -181,8 +181,32 @@
 \end{frame}
 
 % ============================================================
-\section{Cómo funciona}
+\section{LoRA II (ahora es personal)}
 % ============================================================
+
+\begin{frame}{Otras soluciones para adaptación}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{adapters}
+      \begin{itemize}
+        \item Se agregan \emph{en serie} en el flujo del transformer.
+        \item Aumentan la profundidad de la red $\Rightarrow$ latencia en inferencia.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \textbf{prefix-tuning}
+      \begin{itemize}
+        \item Difícil de optimizar, sensible al \emph{learning rate}.
+        \item El rendimiento no crece monótonamente con los parámetros.
+        \item Reduce la secuencia de entrada efectiva.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \medskip
+  \begin{alertblock}{El patrón}
+    Tienden a no superar los \emph{baselines}: había que escoger entre calidad \textbf{o} eficiencia.
+  \end{alertblock}
+\end{frame}
 
 \begin{frame}{Ventajas}
   \begin{columns}[c]
@@ -228,6 +252,15 @@
       \end{tikzpicture}
     \end{column}
   \end{columns}
+\end{frame}
+
+\begin{frame}{Una generalización del \emph{full fine-tuning}}
+  \begin{itemize}
+    \item LoRA no requiere actualizar todas las matrices de pesos y \emph{bias}.
+    \item Si se aplicara a \textbf{todas} las matrices con $r$ igual a su dimensión completa,
+      se recupera la expresividad del \emph{full fine-tuning}.
+    \item Los otros métodos de adaptación no tienen esa capacidad.
+  \end{itemize}
 \end{frame}
 
 \begin{frame}{Sin latencia adicional}
@@ -300,7 +333,7 @@
 \section{Reflexiones}
 % ============================================================
 
-\begin{frame}{\emph{Low-rank} updates: preguntas abiertas}
+\begin{frame}{Low-rank updates: crash course}
   \begin{enumerate}
     \item ¿Qué subconjunto de matrices adaptar?
     \item ¿$\dW$ realmente es tan redundante?
@@ -311,7 +344,6 @@
   \begin{center}
     \footnotesize\itshape Nunca lo sabremos, no entendí esta parte :p
   \end{center}
-  %% MEME: expanding brain / "this is fine" justo aquí
 \end{frame}
 
 \begin{frame}{Conclusiones}
@@ -324,7 +356,6 @@
   \begin{center}
     \large Esto es muy chido para el corpo 🤑
   \end{center}
-  %% MEME: corporate / money meme
 \end{frame}
 
 \begin{frame}{Future work}
@@ -332,12 +363,10 @@
     \item Combinar con otros métodos de adaptación.
     \item Más interpretable (para quien sepa álgebra lineal).
     \item Elegir sistemáticamente a qué matrices aplicar LoRA.
+    \begin{itemize}
+        \item En lugar de usar el: \textit{Más muévele hasta que jale}™
+    \end{itemize}
   \end{itemize}
-  \vfill
-  \begin{center}
-    \large Más muévele hasta que jale™
-  \end{center}
-  %% MEME: expanding brain / "more dots on the screen"
 \end{frame}
 
 \begin{frame}[allowframebreaks]{Referencias}
