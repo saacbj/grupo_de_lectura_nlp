@@ -27,9 +27,12 @@
 \graphicspath{{figures/}{../attention/img/}}
 \usepackage{graphicx}
 
-%% TIKZ: descomenta cuando tengas los diagramas vectoriales
-% \usepackage{tikz}
-% \usetikzlibrary{arrows.meta,positioning,backgrounds,calc}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,backgrounds,calc,shapes.geometric,decorations.pathreplacing}
+
+% Colores semánticos del deck
+\definecolor{loraaccent}{HTML}{58B368} % verde LoRA (nuevos parámetros)
+\definecolor{frozen}{HTML}{8C8C8C}     % gris pesos congelados
 
 % Macros de notación
 \newcommand{\Wzero}{W_0}
@@ -105,16 +108,35 @@
 \end{frame}
 
 \begin{frame}{Inspiración: dimensión intrínseca baja}
-  \begin{itemize}
-    \item Los LLM están masivamente \emph{over-parametrizados}.
-    \item Adaptar a una tarea no requiere todos los grados de libertad.
-    \item La solución óptima vive en un \textbf{subespacio} pequeño.
-  \end{itemize}
-  \medskip
-  %% TIKZ: esfera de grados de libertad $\to$ plano 2-D dentro
-  \begin{center}
-    \footnotesize\itshape [\,Espacio: subespacio dentro de la esfera de parámetros\,]
-  \end{center}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \begin{itemize}
+        \item Los LLM están masivamente \emph{over-parametrizados}.
+        \item Adaptar a una tarea no requiere todos los grados de libertad.
+        \item La solución óptima vive en un \textbf{subespacio} pequeño.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \centering
+      \resizebox{0.85\linewidth}{!}{%
+      \begin{tikzpicture}[scale=0.85]
+        % esfera de parámetros (grados de libertad)
+        \draw[frozen,thick] (0,0) circle (2.2cm and 1.6cm);
+        \draw[frozen,thick,dashed] (0,0) ellipse (2.2cm and 0.55cm);
+        % subespacio de baja dimensión (plano)
+        \fill[loraaccent,fill opacity=0.55,draw=loraaccent,thick]
+          (-1.2,-0.25) -- (1.2,-0.25) -- (1.8,0.45) -- (-0.6,0.45) -- cycle;
+        % punto óptimo dentro del subespacio
+        \node[circle,fill,inner sep=1.6pt,label=60:{\scriptsize $\theta^*$}] (opt) at (0.45,0.15) {};
+        % estrella global inalcanzable/innecesaria
+        \node[circle,draw,frozen,inner sep=1.2pt,label=120:{\scriptsize\itshape óptimo global}] (g) at (-1.35,1.0) {};
+        \draw[-{Latex[length=2mm]},frozen,thick,dashed] (g) -- (opt);
+        \node[anchor=north,text width=3.6cm,align=center,font=\footnotesize] at (0,-1.85)
+          {El ajuste óptimo $\theta^*$ cabe en un subespacio $r$-dimensional};
+      \end{tikzpicture}%
+      }
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \begin{frame}{En hombros de gigantes}
@@ -129,7 +151,10 @@
     \end{column}
     \begin{column}{0.48\textwidth}
       \centering
-      \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{giant_shoulder.jpg}
+      \begin{figure}
+        \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{giant_shoulder.jpg}
+        \caption{{\scriptsize Cedalion sobre los hombros de Orión, pintura de Nicolas Poussin (1658)}}
+      \end{figure}
     \end{column}
   \end{columns}
 \end{frame}
@@ -150,7 +175,7 @@
 \begin{frame}{La descomposición $\dW = BA$}
   \begin{figure}
     \centering
-    \includegraphics[width=0.72\linewidth]{lora_diagram.png}
+    \includegraphics[width=0.72\linewidth,height=0.62\textheight,keepaspectratio]{lora_diagram.png}
     \caption{Actualización de bajo rango: $B$ y $A$ entrenables, $\Wzero$ congelada.}
   \end{figure}
 \end{frame}
@@ -160,21 +185,49 @@
 % ============================================================
 
 \begin{frame}{Ventajas}
-  \begin{columns}[T]
+  \begin{columns}[c]
     \begin{column}{0.5\textwidth}
-      \begin{itemize}
-        \item Módulos LoRA intercambiables por tarea.
-        \item Entrena en hardware modesto (~3$\times$ menos recursos).
-      \end{itemize}
+      \centering
+      \begin{tikzpicture}[scale=0.8,every node/.append style={font=\scriptsize}]
+        % Intercambiables
+        \node[draw,rounded corners=2pt,fill=frozen!25,minimum width=1.9cm,minimum height=0.7cm] (base) at (0,0) {$W_0$};
+        \node[draw,rounded corners=2pt,fill=loraaccent!45,minimum width=0.9cm,minimum height=0.45cm] (t1) at (2.2,0.35) {tarea A};
+        \node[draw,rounded corners=2pt,fill=loraaccent!45,minimum width=0.9cm,minimum height=0.45cm] (t2) at (2.2,-0.35) {tarea B};
+        \draw[-{Latex[length=1.6mm]}] (base) -- (t1);
+        \draw[-{Latex[length=1.6mm]}] (base) -- (t2);
+        \node[align=center,anchor=north] at (0.8,-0.95) {módulos $B_iA_i$ intercambiables};
+      \end{tikzpicture}
+      \medskip
+      \begin{tikzpicture}[scale=0.8,every node/.append style={font=\scriptsize}]
+        % Hardware modesto
+        \node[draw,rounded corners=2pt,minimum width=1.1cm,minimum height=0.55cm,fill=frozen!25] (gpu1) at (0,0) {8$\times$A100};
+        \node (mas) at (1.6,0) {\large$\Rightarrow$};
+        \node[draw,rounded corners=2pt,minimum width=0.7cm,minimum height=0.55cm,fill=loraaccent!45] (gpu2) at (2.8,0) {1$\times$};
+        \node[align=center,anchor=north] at (1.4,-0.8) {\textasciitilde3$\times$ menos recursos};
+      \end{tikzpicture}
     \end{column}
     \begin{column}{0.5\textwidth}
-      \begin{itemize}
-        \item \textbf{Cero latencia} extra en inferencia.
-        \item Compatible con \emph{prefix-tuning}.
-      \end{itemize}
+      \centering
+      \begin{tikzpicture}[scale=0.8,every node/.append style={font=\scriptsize}]
+        % Cero latencia: W = W0 + BA fusionada
+        \node[draw,rounded corners=2pt,fill=frozen!25,minimum width=0.9cm,minimum height=0.5cm] (w0) at (0,0.5) {$W_0$};
+        \node[draw,rounded corners=2pt,fill=loraaccent!45,minimum width=0.9cm,minimum height=0.5cm] (ba) at (0,-0.5) {$BA$};
+        \node (sum) at (1.0,0) {$+$};
+        \node (arr) at (1.7,0) {\Large$\Rightarrow$};
+        \node[draw,rounded corners=2pt,minimum width=0.8cm,minimum height=0.5cm] (w) at (2.8,0) {$W$};
+        \node[align=center,anchor=north] at (1.2,-1.05) {pesos fusionados: sin latencia extra};
+      \end{tikzpicture}
+      \medskip
+      \begin{tikzpicture}[scale=0.8,every node/.append style={font=\scriptsize}]
+        % Compatible con prefix-tuning
+        \node[draw,rounded corners=2pt,minimum width=0.9cm,minimum height=0.5cm,fill=loraaccent!45] (lora) at (0,0) {LoRA};
+        \node (mas) at (0.9,0) {\bfseries +};
+        \node[draw,rounded corners=2pt,minimum width=0.9cm,minimum height=0.5cm,fill=blue!20] (pre) at (1.8,0) {prefix};
+        \node (ck) at (2.85,0) {\checkmark};
+        \node[align=center,anchor=north] at (1.3,-0.8) {combinable con otros métodos};
+      \end{tikzpicture}
     \end{column}
   \end{columns}
-  %% TIKZ: reemplazar por iconos 2x2
 \end{frame}
 
 \begin{frame}{Sin latencia adicional}
