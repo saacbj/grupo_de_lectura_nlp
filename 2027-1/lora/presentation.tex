@@ -234,50 +234,73 @@
   \end{alertblock}
 \end{frame}
 
+% Diagrama único 2x2: un panel por ventaja de las notas, numerados en el mismo
+% orden para poder narrarlos 1..4.
 \begin{frame}{Ventajas}
-  \begin{columns}[c]
-    \begin{column}{0.5\textwidth}
-      \centering
-      \begin{tikzpicture}[scale=0.8,every node/.append style={font=\scriptsize}]
-        % Intercambiables
-        \node[draw,rounded corners=2pt,fill=frozen!25,minimum width=1.9cm,minimum height=0.7cm] (base) at (0,0) {$W_0$};
-        \node[draw,rounded corners=2pt,fill=loraaccent!45,minimum width=0.9cm,minimum height=0.45cm] (t1) at (2.2,0.35) {tarea A};
-        \node[draw,rounded corners=2pt,fill=loraaccent!45,minimum width=0.9cm,minimum height=0.45cm] (t2) at (2.2,-0.35) {tarea B};
-        \draw[-{Latex[length=1.6mm]}] (base) -- (t1);
-        \draw[-{Latex[length=1.6mm]}] (base) -- (t2);
-        \node[align=center,anchor=north] at (0.8,-0.95) {módulos $B_iA_i$ intercambiables};
-      \end{tikzpicture}
-      \medskip
-      \begin{tikzpicture}[scale=0.8,every node/.append style={font=\scriptsize}]
-        % Hardware modesto
-        \node[draw,rounded corners=2pt,minimum width=1.1cm,minimum height=0.55cm,fill=frozen!25] (gpu1) at (0,0) {8$\times$A100};
-        \node (mas) at (1.6,0) {\large$\Rightarrow$};
-        \node[draw,rounded corners=2pt,minimum width=0.7cm,minimum height=0.55cm,fill=loraaccent!45] (gpu2) at (2.8,0) {1$\times$};
-        \node[align=center,anchor=north] at (1.4,-0.8) {\textasciitilde3$\times$ menos recursos};
-      \end{tikzpicture}
-    \end{column}
-    \begin{column}{0.5\textwidth}
-      \centering
-      \begin{tikzpicture}[scale=0.8,every node/.append style={font=\scriptsize}]
-        % Cero latencia: W = W0 + BA fusionada
-        \node[draw,rounded corners=2pt,fill=frozen!25,minimum width=0.9cm,minimum height=0.5cm] (w0) at (0,0.5) {$W_0$};
-        \node[draw,rounded corners=2pt,fill=loraaccent!45,minimum width=0.9cm,minimum height=0.5cm] (ba) at (0,-0.5) {$BA$};
-        \node (sum) at (1.0,0) {$+$};
-        \node (arr) at (1.7,0) {\Large$\Rightarrow$};
-        \node[draw,rounded corners=2pt,minimum width=0.8cm,minimum height=0.5cm] (w) at (2.8,0) {$W$};
-        \node[align=center,anchor=north] at (1.2,-1.05) {pesos fusionados: sin latencia extra};
-      \end{tikzpicture}
-      \medskip
-      \begin{tikzpicture}[scale=0.8,every node/.append style={font=\scriptsize}]
-        % Compatible con prefix-tuning
-        \node[draw,rounded corners=2pt,minimum width=0.9cm,minimum height=0.5cm,fill=loraaccent!45] (lora) at (0,0) {LoRA};
-        \node (mas) at (0.9,0) {\bfseries +};
-        \node[draw,rounded corners=2pt,minimum width=0.9cm,minimum height=0.5cm,fill=blue!20] (pre) at (1.8,0) {prefix};
-        \node (ck) at (2.85,0) {\checkmark};
-        \node[align=center,anchor=north] at (1.3,-0.8) {combinable con otros métodos};
-      \end{tikzpicture}
-    \end{column}
-  \end{columns}
+  \begin{center}
+    \begin{adjustbox}{max width=\textwidth, max totalheight=0.78\textheight}
+    \begin{tikzpicture}[
+      font=\sffamily,
+      >=Stealth,
+      panel/.style={draw=gray!35, rounded corners=4pt},
+      wzero/.style={draw=gray!70, rounded corners=2pt, fill=frozen!25, text=gray!60!black},
+      mod/.style={draw=loraaccent!70!black, rounded corners=2pt, fill=loraaccent!40, text=loraaccent!45!black},
+      num/.style={circle, fill=loraaccent!90!black, text=white, font=\bfseries\tiny, inner sep=1.5pt, minimum size=6pt},
+      ptitle/.style={font=\bfseries\scriptsize, text=gray!70!black, anchor=west},
+      pcap/.style={font=\scriptsize, text=gray!55!black, align=center},
+      ar/.style={->, thick, gray!60},
+      bigarr/.style={font=\Large, text=gray!60}
+    ]
+
+    % ---- bastidores de los cuatro paneles ----
+    \node[panel, minimum width=5.3cm, minimum height=2.15cm] at (-2.85, 1.25) {};
+    \node[panel, minimum width=5.3cm, minimum height=2.15cm] at ( 2.85, 1.25) {};
+    \node[panel, minimum width=5.3cm, minimum height=2.15cm] at (-2.85,-1.25) {};
+    \node[panel, minimum width=5.3cm, minimum height=2.15cm] at ( 2.85,-1.25) {};
+
+    % ---- 1. Módulos intercambiables ----
+    \node[num] at (-5.32, 2.05) {1};
+    \node[ptitle] at (-5.12, 2.05) {Módulos intercambiables};
+    \node[wzero, minimum width=1.3cm, minimum height=0.9cm] (base) at (-4.6, 1.1) {$\Wzero$};
+    \node[mod, minimum width=1.4cm, minimum height=0.5cm] (tA) at (-1.2, 1.6) {tarea A};
+    \node[mod, minimum width=1.4cm, minimum height=0.5cm] (tB) at (-1.2, 0.85) {tarea B};
+    \draw[ar] (base.east) -- (tA.west) node[midway, above, sloped, font=\tiny] {$B_{\text{A}}A_{\text{A}}$};
+    \draw[ar] (base.east) -- (tB.west) node[midway, below, sloped, font=\tiny] {$B_{\text{B}}A_{\text{B}}$};
+    \draw[ar] (tA.east) to[bend right=28] (tB.east);
+    \draw[ar] (tB.east) to[bend right=28] (tA.east);
+    \node[pcap, anchor=north] at (-2.85, 0.62) {un $\Wzero$ congelado, una $BA$ pequeña por tarea};
+
+    % ---- 2. Hardware más modesto ----
+    \node[num] at ( 0.48, 2.05) {2};
+    \node[ptitle] at ( 0.68, 2.05) {Hardware más modesto};
+    \node[wzero, minimum width=1.5cm, minimum height=0.6cm] (ft) at (1.55, 1.4) {8$\times$A100};
+    \node[bigarr] (toGPU) at (2.9, 1.4) {$\Rightarrow$};
+    \node[mod, minimum width=1.2cm, minimum height=0.6cm] (gpu) at (4.35, 1.4) {1 GPU};
+    \node[pcap, anchor=north] at (2.85, 0.9) {$\sim$3$\times$ menos recursos:\\ solo se entrenan $B$, $A$};
+
+    % ---- 3. Cero latencia (fusión) ----
+    \node[num] at (-5.32,-0.4) {3};
+    \node[ptitle] at (-5.12,-0.4) {Cero latencia en inferencia};
+    \node[wzero, minimum width=1.1cm, minimum height=0.55cm] (f0) at (-4.85,-1.25) {$\Wzero$};
+    \node[font=\bfseries, text=gray!60] at (-4.15,-1.25) {$+$};
+    \node[mod, minimum width=1.1cm, minimum height=0.55cm] (fba) at (-3.45,-1.25) {$BA$};
+    \node[bigarr] at (-2.55,-1.25) {$\Rightarrow$};
+    \node[draw=gray!70, rounded corners=2pt, minimum width=1.1cm, minimum height=0.55cm] (fw) at (-1.45,-1.25) {$W$};
+    \node[pcap, anchor=north] at (-2.85,-1.72) {diseño lineal: $\Wzero+BA$ se fusiona en un solo $W$};
+
+    % ---- 4. Combinable ----
+    \node[num] at ( 0.48,-0.4) {4};
+    \node[ptitle] at ( 0.68,-0.4) {Combinable con otros métodos};
+    \node[mod, minimum width=1.0cm, minimum height=0.55cm] (lora) at (1.25,-1.25) {LoRA};
+    \node[font=\bfseries, text=gray!60] at (2.0,-1.25) {$+$};
+    \node[draw=blue!50, rounded corners=2pt, fill=blue!12, text=blue!55!black, minimum width=2.0cm, minimum height=0.55cm] (pre) at (3.1,-1.25) {prefix-tuning};
+    \node[bigarr] at (4.35,-1.25) {$\Rightarrow$};
+    \node[font=\Large\bfseries, text=loraaccent!60!black] at (4.95,-1.25) {\checkmark};
+    \node[pcap, anchor=north] at (2.85,-1.72) {mismo $\Wzero$ congelado, técnicas complementarias};
+
+    \end{tikzpicture}%
+    \end{adjustbox}
+  \end{center}
 \end{frame}
 
 \begin{frame}{Una generalización del \emph{full fine-tuning}}
