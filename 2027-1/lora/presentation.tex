@@ -5,10 +5,14 @@
 \documentclass[10pt]{beamer}
 
 \usetheme{metropolis}
-\usepackage[spanish]{babel}
+% El equipo no tiene spanish.ldf (paquete texlive-lang-spanish); usamos la
+% definición por archivo ini que trae babel (babel/locale/es/babel-spanish.tex).
+\usepackage[provide=*,main=spanish]{babel}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{makecell}
 \usepackage{textcomp}
 
 % Emojis: XeLaTeX no puede cargar Noto Color Emoji (fuente bitmap CBDT), así que
@@ -307,21 +311,96 @@
 \section{Resultados}
 % ============================================================
 
-% Figuras de experimentos a sangre: sin título ni caption, ocupan la slide completa.
-% (Si quieres el pie de vuelta, cambia [plain] por {Experimentos} y usa figure+caption.)
-\begin{frame}[plain]
-  \centering
-  \includegraphics[width=0.95\linewidth,height=0.9\textheight,keepaspectratio]{exp1.png}
+% Tabla 2 original de exp1.png, en LaTeX nativo.
+% Nota: table* no aplica en beamer (no hay dos columnas); se usa table y se
+% escala con \resizebox para que quepa en la slide.
+\begin{frame}{Resultados en GLUE}
+  \begin{table}
+    \centering
+    \resizebox{\textwidth}{!}{%
+      \begin{tabular}{l|r|ccccccccc}
+        \toprule
+        Model \& Method & \makecell{\# Trainable\\Parameters} & MNLI & SST-2 & MRPC & CoLA & QNLI & QQP & RTE & STS-B & Avg. \\
+        \midrule
+        $\text{RoB}_{\text{base}}$ (FT)* & 125.0M & \textbf{87.6} & 94.8 & 90.2 & \textbf{63.6} & 92.8 & \textbf{91.9} & 78.7 & 91.2 & 86.4 \\
+        $\text{RoB}_{\text{base}}$ (BitFit)* & 0.1M & 84.7 & 93.7 & \textbf{92.7} & 62.0 & 91.8 & 84.0 & 81.5 & 90.8 & 85.2 \\
+        $\text{RoB}_{\text{base}}$ ($\text{Adpt}^{\text{D}}$)* & 0.3M & $87.1_{\pm.0}$ & $94.2_{\pm.1}$ & $88.5_{\pm1.1}$ & $60.8_{\pm.4}$ & $93.1_{\pm.1}$ & $90.2_{\pm.0}$ & $71.5_{\pm2.7}$ & $89.7_{\pm.3}$ & 84.4 \\
+        $\text{RoB}_{\text{base}}$ ($\text{Adpt}^{\text{D}}$)* & 0.9M & $87.3_{\pm.1}$ & $94.7_{\pm.3}$ & $88.4_{\pm.1}$ & $62.6_{\pm.9}$ & $93.0_{\pm.2}$ & $90.6_{\pm.0}$ & $75.9_{\pm2.2}$ & $90.3_{\pm.1}$ & 85.4 \\
+        $\text{RoB}_{\text{base}}$ (LoRA) & 0.3M & $87.5_{\pm.3}$ & $\mathbf{95.1_{\pm.2}}$ & $89.7_{\pm.7}$ & $63.4_{\pm1.2}$ & $\mathbf{93.3_{\pm.3}}$ & $90.8_{\pm.1}$ & $\mathbf{86.6_{\pm.7}}$ & $\mathbf{91.5_{\pm.2}}$ & \textbf{87.2} \\
+        \midrule
+        $\text{RoB}_{\text{large}}$ (FT)* & 355.0M & 90.2 & \textbf{96.4} & \textbf{90.9} & 68.0 & 94.7 & \textbf{92.2} & 86.6 & 92.4 & 88.9 \\
+        $\text{RoB}_{\text{large}}$ (LoRA) & 0.8M & $\mathbf{90.6_{\pm.2}}$ & $96.2_{\pm.5}$ & $\mathbf{90.9_{\pm1.2}}$ & $\mathbf{68.2_{\pm1.9}}$ & $\mathbf{94.9_{\pm.3}}$ & $91.6_{\pm.1}$ & $\mathbf{87.4_{\pm2.5}}$ & $\mathbf{92.6_{\pm.2}}$ & \textbf{89.0} \\
+        \midrule
+        $\text{RoB}_{\text{large}}$ ($\text{Adpt}^{\text{P}}$)$\dagger$ & 3.0M & $90.2_{\pm.3}$ & $96.1_{\pm.3}$ & $90.2_{\pm.7}$ & $\mathbf{68.3_{\pm1.0}}$ & $\mathbf{94.8_{\pm.2}}$ & $\mathbf{91.9_{\pm.1}}$ & $83.8_{\pm2.9}$ & $92.1_{\pm.7}$ & 88.4 \\
+        $\text{RoB}_{\text{large}}$ ($\text{Adpt}^{\text{P}}$)$\dagger$ & 0.8M & $\mathbf{90.5_{\pm.3}}$ & $\mathbf{96.6_{\pm.2}}$ & $89.7_{\pm1.2}$ & $67.8_{\pm2.5}$ & $\mathbf{94.8_{\pm.3}}$ & $91.7_{\pm.2}$ & $80.1_{\pm2.9}$ & $91.9_{\pm.4}$ & 87.9 \\
+        $\text{RoB}_{\text{large}}$ ($\text{Adpt}^{\text{H}}$)$\dagger$ & 6.0M & $89.9_{\pm.5}$ & $96.2_{\pm.3}$ & $88.7_{\pm2.9}$ & $66.5_{\pm4.4}$ & $94.7_{\pm.2}$ & $92.1_{\pm.1}$ & $83.4_{\pm1.1}$ & $91.0_{\pm1.7}$ & 87.8 \\
+        $\text{RoB}_{\text{large}}$ ($\text{Adpt}^{\text{H}}$)$\dagger$ & 0.8M & $90.3_{\pm.3}$ & $96.3_{\pm.5}$ & $87.7_{\pm1.7}$ & $66.3_{\pm2.0}$ & $94.7_{\pm.2}$ & $91.5_{\pm.1}$ & $72.9_{\pm2.9}$ & $91.5_{\pm.5}$ & 86.4 \\
+        $\text{RoB}_{\text{large}}$ (LoRA)$\dagger$ & 0.8M & $\mathbf{90.6_{\pm.2}}$ & $96.2_{\pm.5}$ & $\mathbf{90.2_{\pm1.0}}$ & $68.2_{\pm1.9}$ & $\mathbf{94.8_{\pm.3}}$ & $91.6_{\pm.2}$ & $\mathbf{85.2_{\pm1.1}}$ & $\mathbf{92.3_{\pm.5}}$ & \textbf{88.6} \\
+        \midrule
+        $\text{DeB}_{\text{XXL}}$ (FT)* & 1500.0M & 91.8 & \textbf{97.2} & 92.0 & 72.0 & \textbf{96.0} & 92.7 & 93.9 & 92.9 & 91.1 \\
+        $\text{DeB}_{\text{XXL}}$ (LoRA) & 4.7M & $\mathbf{91.9_{\pm.2}}$ & $96.9_{\pm.2}$ & $\mathbf{92.6_{\pm.6}}$ & $\mathbf{72.4_{\pm1.1}}$ & $\mathbf{96.0_{\pm.1}}$ & $\mathbf{92.9_{\pm.1}}$ & $\mathbf{94.9_{\pm.4}}$ & $\mathbf{93.0_{\pm.2}}$ & \textbf{91.3} \\
+        \bottomrule
+      \end{tabular}%
+    }
+    \caption{\scriptsize Tabla 2: GLUE con diferentes métodos de adaptation. * indica números publicados en trabajos previos; $\dagger$, ejecuciones en un setup similar al de Houlsby et al. (2019) para una comparación justa.}
+  \end{table}
 \end{frame}
 
-\begin{frame}[plain]
-  \centering
-  \includegraphics[width=0.95\linewidth,height=0.9\textheight,keepaspectratio]{exp2.png}
+% Tabla 3 original de exp2.png, en LaTeX nativo.
+\begin{frame}{Resultados en E2E NLG Challenge}
+  \begin{table}
+    \centering
+    \resizebox{\textwidth}{!}{%
+      \begin{tabular}{l|r|ccccc}
+        \toprule
+        \multirow{2}{*}{Model \& Method} & \multirow{2}{*}{\makecell{\# Trainable\\Parameters}} & \multicolumn{5}{c}{E2E NLG Challenge} \\
+        & & BLEU & NIST & MET & ROUGE-L & CIDEr \\
+        \midrule
+        GPT-2 M (FT)* & 354.92M & 68.2 & 8.62 & 46.2 & 71.0 & 2.47 \\
+        GPT-2 M ($\text{Adapter}^{\text{L}}$)* & 0.37M & 66.3 & 8.41 & 45.0 & 69.8 & 2.40 \\
+        GPT-2 M ($\text{Adapter}^{\text{L}}$)* & 11.09M & 68.9 & 8.71 & 46.1 & 71.3 & 2.47 \\
+        GPT-2 M ($\text{Adapter}^{\text{H}}$) & 11.09M & $67.3_{\pm.6}$ & $8.50_{\pm.07}$ & $46.0_{\pm.2}$ & $70.7_{\pm.2}$ & $2.44_{\pm.01}$ \\
+        GPT-2 M ($\text{FT}^{\text{Top2}}$)* & 25.19M & 68.1 & 8.59 & 46.0 & 70.8 & 2.41 \\
+        GPT-2 M (PreLayer)* & 0.35M & 69.7 & 8.81 & 46.1 & 71.4 & 2.49 \\
+        GPT-2 M (LoRA) & 0.35M & $\mathbf{70.4_{\pm.1}}$ & $\mathbf{8.85_{\pm.02}}$ & $\mathbf{46.8_{\pm.2}}$ & $\mathbf{71.8_{\pm.1}}$ & $\mathbf{2.53_{\pm.02}}$ \\
+        \midrule
+        GPT-2 L (FT)* & 774.03M & 68.5 & 8.78 & 46.0 & 69.9 & 2.45 \\
+        GPT-2 L ($\text{Adapter}^{\text{L}}$) & 0.88M & $69.1_{\pm.1}$ & $8.68_{\pm.03}$ & $46.3_{\pm.0}$ & $71.4_{\pm.2}$ & $\mathbf{2.49_{\pm.0}}$ \\
+        GPT-2 L ($\text{Adapter}^{\text{L}}$) & 23.00M & $68.9_{\pm.3}$ & $8.70_{\pm.04}$ & $46.1_{\pm.1}$ & $71.3_{\pm.2}$ & $2.45_{\pm.02}$ \\
+        GPT-2 L (PreLayer)* & 0.77M & 70.3 & 8.85 & 46.2 & 71.7 & 2.47 \\
+        GPT-2 L (LoRA) & 0.77M & $\mathbf{70.4_{\pm.1}}$ & $\mathbf{8.89_{\pm.02}}$ & $\mathbf{46.8_{\pm.2}}$ & $\mathbf{72.0_{\pm.2}}$ & $2.47_{\pm.02}$ \\
+        \bottomrule
+      \end{tabular}%
+    }
+    \caption{\footnotesize Tabla 3: GPT-2 medium (M) y large (L) con diferentes métodos de adaptation en el E2E NLG Challenge. * indica números publicados en trabajos previos.}
+  \end{table}
 \end{frame}
 
-\begin{frame}[plain]
-  \centering
-  \includegraphics[width=0.95\linewidth,height=0.9\textheight,keepaspectratio]{exp3.png}
+% Tabla 4 original de exp3.png, en LaTeX nativo.
+\begin{frame}{Resultados en GPT-3 175B}
+  \begin{table}
+    \centering
+    \resizebox{\textwidth}{!}{%
+      \begin{tabular}{l|r|ccc}
+        \toprule
+        \multirow{2}{*}{Model\&Method} & \multirow{2}{*}{\makecell{\# Trainable\\Parameters}} & WikiSQL & MNLI-m & SAMSum \\
+        \cline{3-5}
+        & & Acc. (\%) & Acc. (\%) & R1/R2/RL \\
+        \midrule
+        GPT-3 (FT) & 175,255.8M & \textbf{73.8} & 89.5 & 52.0/28.0/44.5 \\
+        GPT-3 (BitFit) & 14.2M & 71.3 & 91.0 & 51.3/27.4/43.5 \\
+        GPT-3 (PreEmbed) & 3.2M & 63.1 & 88.6 & 48.3/24.2/40.5 \\
+        GPT-3 (PreLayer) & 20.2M & 70.1 & 89.5 & 50.8/27.3/43.5 \\
+        GPT-3 ($\text{Adapter}^{\text{H}}$) & 7.1M & 71.9 & 89.8 & 53.0/28.9/44.8 \\
+        GPT-3 ($\text{Adapter}^{\text{H}}$) & 40.1M & 73.2 & \textbf{91.5} & 53.2/29.0/45.1 \\
+        \midrule
+        GPT-3 (LoRA) & 4.7M & 73.4 & \textbf{91.7} & \textbf{53.8/29.8/45.9} \\
+        GPT-3 (LoRA) & 37.7M & \textbf{74.0} & 91.6 & 53.4/29.2/45.1 \\
+        \bottomrule
+      \end{tabular}%
+    }
+    \caption{\footnotesize Tabla 4: Performance de diferentes métodos de adaptation en GPT-3 175B: logical form validation accuracy en WikiSQL, validation accuracy en MultiNLI-matched y Rouge-1/2/L en SAMSum.}
+  \end{table}
 \end{frame}
 
 \begin{frame}[plain]
