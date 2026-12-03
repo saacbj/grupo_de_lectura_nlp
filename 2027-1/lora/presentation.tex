@@ -24,7 +24,7 @@
 }
 
 % Imágenes
-\graphicspath{{figures/}}
+\graphicspath{{figures/}{../attention/img/}}
 \usepackage{graphicx}
 
 %% TIKZ: descomenta cuando tengas los diagramas vectoriales
@@ -68,10 +68,9 @@
     \item Hay que \emph{cargar} un modelo especializado por tarea.
     \item Tendencia: los modelos siguen creciendo.
   \end{itemize}
-  \vfill
-  %% TIKZ: curva de parámetros 2018$\to$2020 (BERT $\to$ GPT-2 $\to$ GPT-3)
+  \medskip
   \begin{center}
-    \footnotesize\itshape [\,Espacio para gráfica de crecimiento de parámetros\,]
+    \includegraphics[width=0.9\linewidth,height=0.8\textheight,keepaspectratio]{llms_scale.png}
   \end{center}
 \end{frame}
 
@@ -83,7 +82,7 @@
         \item \textbf{adapters}: latencia en inferencia (más capas en serie).
         \item \textbf{prefix-tuning}: difícil de optimizar, acorta la secuencia útil.
       \end{itemize}
-    \item Dilema: \emph{calidad} \textbf{u} \emph{eficiencia}.
+    \item Dilema: \emph{calidad} \textbf{o} \emph{eficiencia}.
   \end{itemize}
 \end{frame}
 
@@ -92,7 +91,7 @@
 % ============================================================
 
 \begin{frame}{La apuesta}
-  \begin{block}{Congelar y parchear}
+  \begin{block}{Congelar}
     Congelar $\Wzero$ e inyectar matrices entrenables de bajo rango:
     \[
       \Wzero + \dW = \Wzero + BA
@@ -119,13 +118,20 @@
 \end{frame}
 
 \begin{frame}{En hombros de gigantes}
-  \begin{description}
-    \item[Li et al. (2018)] Restringir el entrenamiento a un subespacio aleatorio
-      $\Rightarrow$ casi el rendimiento del entrenamiento completo.
-    \item[Aghajanyan et al. (2020)] Mejor preentrenamiento $\Rightarrow$ menor
-      \emph{intrinsic dimension}.
-  \end{description}
-  %% TIKZ: gráfica de Aghajanyan — intrinsic dim vs. calidad del preentrenamiento
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}
+        \item \textbf{Li et al. (2018):} restringir el entrenamiento a un subespacio
+          aleatorio $\Rightarrow$ casi el rendimiento del entrenamiento completo.
+        \item \textbf{Aghajanyan et al. (2020):} mejor preentrenamiento $\Rightarrow$ menor
+          \emph{intrinsic dimension}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{giant_shoulder.jpg}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \begin{frame}{De intrínseca $d$ a rango $r$}
@@ -189,9 +195,8 @@
     \item En los experimentos: solo los pesos de \textbf{atención}.
   \end{itemize}
   \medskip
-  %% TIKZ: bloque de atención con Wq,Wk,Wv,Wo; resaltar en color los que reciben LoRA
   \begin{center}
-    \footnotesize\itshape [\,Espacio: diagrama del bloque de atención\,]
+    \includegraphics[width=0.9\linewidth,height=0.8\textheight,keepaspectratio]{attention.png}
   \end{center}
 \end{frame}
 
@@ -272,7 +277,7 @@
 \begin{frame}{Future work}
   \begin{itemize}
     \item Combinar con otros métodos de adaptación.
-    \item Mejor interpretable (para quien sepa álgebra lineal).
+    \item Más interpretable (para quien sepa álgebra lineal).
     \item Elegir sistemáticamente a qué matrices aplicar LoRA.
   \end{itemize}
   \vfill
